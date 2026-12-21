@@ -1,25 +1,54 @@
 import pandas as pd
-import sqlite3
 from pathlib import Path
+from sqlalchemy import create_engine, event, text
 
-# Paths
+# --------------------------------------------------
+# 1. PATHS AND DATABASE CONNECTION
+# --------------------------------------------------
+
 BASE = Path(".")
 DATA = BASE / "data" / "processed"
 
 DB_PATH = BASE / "bluestock_mf.db"
 SCHEMA_PATH = BASE / "schema.sql"
 
-# Connect to SQLite
-conn = sqlite3.connect(DB_PATH)
-conn.execute("PRAGMA foreign_keys = ON")
+engine = create_engine(f"sqlite:///{DB_PATH}")
 
-# Execute schema
-with open(SCHEMA_PATH, "r", encoding="utf-8") as file:
-    conn.executescript(file.read())
+# Enable foreign key enforcement for every connection
+@event.listens_for(engine, "connect")
+def enable_foreign_keys(dbapi_connection, connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
+print("SQLAlchemy database connection established!")
+
+# --------------------------------------------------
+# 2. EXECUTE STAR SCHEMA
+# --------------------------------------------------
+
+with engine.begin() as conn:
+
+    with open(SCHEMA_PATH, "r", encoding="utf-8") as file:
+        schema = file.read()
+
+    # Execute individual SQL statements
+    statements = [
+        statement.strip()
+        for statement in schema.split(";")
+        if statement.strip()
+        and not statement.strip().upper().startswith("PRAGMA")
+    ]
+
+    for statement in statements:
+        conn.execute(text(statement))
 
 print("Star schema created successfully!")
 
-# Load cleaned datasets
+# --------------------------------------------------
+# 3. LOAD ALL 10 CLEANED DATASETS
+# --------------------------------------------------
+
 files = {
     "fund": "01_fund_master_cleaned.csv",
     "nav": "02_nav_history_cleaned.csv",
@@ -36,38 +65,97 @@ files = {
 df = {}
 
 for key, filename in files.items():
-    df[key] = pd.read_csv(DATA / filename)
 
-# Prepare date dimension
+    file_path = DATA / filename
+
+    if not file_path.exists():
+        raise FileNotFoundError(f"Missing dataset: {file_path}")
+
+    df[key] = pd.read_csv(file_path)
+
+    print(f"Loaded {filename}: {len(df[key])} rows")
+
+# --------------------------------------------------
+# 4. CLEAR OLD DATA BEFORE RELOADING
+# --------------------------------------------------
+
+# Prevent duplicate records when the script is rerun.
+# Existing tables and schema are preserved.
+
+tables_to_clear = [
+    "fact_nav",
+    "fact_transactions",
+    "fact_performance",
+    "fact_aum",
+    "dim_fund",
+    "dim_date"
+]
+
+with engine.begin() as conn:
+
+    for table in tables_to_clear:
+        conn.execute(text(f'DELETE FROM "{table}"'))
+
+print("\nPrevious records cleared successfully!")
+
+# --------------------------------------------------
+# 5. PREPARE DATE DIMENSION
+# --------------------------------------------------
+
 date_values = set()
 
-for key, col in [
+date_columns = [
     ("nav", "date"),
     ("aum", "date"),
     ("transactions", "transaction_date"),
     ("benchmark", "date"),
     ("holdings", "portfolio_date")
-]:
-    dates = pd.to_datetime(df[key][col], errors="coerce")
-    date_values.update(dates.dropna().dt.strftime("%Y-%m-%d"))
+]
 
-# Create date dimension
-date_dim = pd.DataFrame({"date_key": sorted(date_values)})
+for key, col in date_columns:
 
-date_dim["year"] = pd.to_datetime(date_dim["date_key"]).dt.year
-date_dim["month"] = pd.to_datetime(date_dim["date_key"]).dt.month
-date_dim["day"] = pd.to_datetime(date_dim["date_key"]).dt.day
+    dates = pd.to_datetime(
+        df[key][col],
+        errors="coerce"
+    )
+
+    date_values.update(
+        dates.dropna().dt.strftime("%Y-%m-%d")
+    )
+
+date_dim = pd.DataFrame({
+    "date_key": sorted(date_values)
+})
+
+date_dim["year"] = pd.to_datetime(
+    date_dim["date_key"]
+).dt.year
+
+date_dim["month"] = pd.to_datetime(
+    date_dim["date_key"]
+).dt.month
+
+date_dim["day"] = pd.to_datetime(
+    date_dim["date_key"]
+).dt.day
+
 date_dim["quarter"] = pd.to_datetime(
     date_dim["date_key"]
 ).dt.quarter
 
 date_dim.to_sql(
-    "dim_date", conn, if_exists="append", index=False
+    "dim_date",
+    engine,
+    if_exists="append",
+    index=False
 )
 
 print("Date dimension loaded:", len(date_dim))
 
-# Load fund dimension
+# --------------------------------------------------
+# 6. LOAD FUND DIMENSION
+# --------------------------------------------------
+
 fund_columns = [
     "amfi_code", "fund_house", "scheme_name",
     "category", "sub_category", "plan",
@@ -78,29 +166,54 @@ fund_columns = [
 ]
 
 df["fund"][fund_columns].to_sql(
-    "dim_fund", conn, if_exists="append", index=False
+    "dim_fund",
+    engine,
+    if_exists="append",
+    index=False
 )
 
 print("Fund dimension loaded:", len(df["fund"]))
 
-# NAV fact
+# --------------------------------------------------
+# 7. LOAD NAV FACT TABLE
+# --------------------------------------------------
+
 nav = df["nav"].copy()
+
 nav["date_key"] = pd.to_datetime(
-    nav["date"], errors="coerce"
+    nav["date"],
+    errors="coerce"
 ).dt.strftime("%Y-%m-%d")
 
-nav[["amfi_code", "date_key", "nav"]].to_sql(
-    "fact_nav", conn, if_exists="append", index=False
+nav = nav.dropna(subset=["date_key"])
+
+nav_columns = [
+    "amfi_code", "date_key", "nav"
+]
+
+nav[nav_columns].to_sql(
+    "fact_nav",
+    engine,
+    if_exists="append",
+    index=False
 )
 
 print("NAV fact loaded:", len(nav))
 
-# Transaction fact
+# --------------------------------------------------
+# 8. LOAD TRANSACTION FACT TABLE
+# --------------------------------------------------
+
 transactions = df["transactions"].copy()
 
 transactions["date_key"] = pd.to_datetime(
-    transactions["transaction_date"], errors="coerce"
+    transactions["transaction_date"],
+    errors="coerce"
 ).dt.strftime("%Y-%m-%d")
+
+transactions = transactions.dropna(
+    subset=["date_key", "amfi_code"]
+)
 
 transactions["investor_id"] = (
     transactions["investor_id"].astype(str)
@@ -114,12 +227,18 @@ transaction_columns = [
 ]
 
 transactions[transaction_columns].to_sql(
-    "fact_transactions", conn, if_exists="append", index=False
+    "fact_transactions",
+    engine,
+    if_exists="append",
+    index=False
 )
 
 print("Transaction fact loaded:", len(transactions))
 
-# Performance fact
+# --------------------------------------------------
+# 9. LOAD PERFORMANCE FACT TABLE
+# --------------------------------------------------
+
 performance_columns = [
     "amfi_code", "return_1yr_pct", "return_3yr_pct",
     "return_5yr_pct", "benchmark_3yr_pct", "alpha",
@@ -130,17 +249,26 @@ performance_columns = [
 ]
 
 df["performance"][performance_columns].to_sql(
-    "fact_performance", conn, if_exists="append", index=False
+    "fact_performance",
+    engine,
+    if_exists="append",
+    index=False
 )
 
 print("Performance fact loaded:", len(df["performance"]))
 
-# AUM fact
+# --------------------------------------------------
+# 10. LOAD AUM FACT TABLE
+# --------------------------------------------------
+
 aum = df["aum"].copy()
 
 aum["date_key"] = pd.to_datetime(
-    aum["date"], errors="coerce"
+    aum["date"],
+    errors="coerce"
 ).dt.strftime("%Y-%m-%d")
+
+aum = aum.dropna(subset=["date_key"])
 
 aum_columns = [
     "date_key", "fund_house", "aum_lakh_crore",
@@ -148,12 +276,18 @@ aum_columns = [
 ]
 
 aum[aum_columns].to_sql(
-    "fact_aum", conn, if_exists="append", index=False
+    "fact_aum",
+    engine,
+    if_exists="append",
+    index=False
 )
 
 print("AUM fact loaded:", len(aum))
 
-# Load remaining four datasets as separate tables
+# --------------------------------------------------
+# 11. LOAD REMAINING FIVE DATASETS
+# --------------------------------------------------
+
 extra_tables = {
     "04_monthly_sip_inflows": "sip",
     "05_category_inflows": "category",
@@ -163,13 +297,21 @@ extra_tables = {
 }
 
 for table, key in extra_tables.items():
-    df[key].to_sql(
-        table, conn, if_exists="replace", index=False
-    )
-    print(table, "loaded:", len(df[key]))
 
-# Verify row counts
-print("\nDATABASE ROW COUNT VERIFICATION")
+    df[key].to_sql(
+        table,
+        engine,
+        if_exists="replace",
+        index=False
+    )
+
+    print(
+        f"{table} loaded: {len(df[key])} rows"
+    )
+
+# --------------------------------------------------
+# 12. VERIFY DATABASE ROW COUNTS
+# --------------------------------------------------
 
 tables = [
     "dim_fund",
@@ -185,14 +327,25 @@ tables = [
     "10_benchmark_indices"
 ]
 
-for table in tables:
-    count = conn.execute(
-        f'SELECT COUNT(*) FROM "{table}"'
-    ).fetchone()[0]
+print("\nDATABASE ROW COUNT VERIFICATION")
 
-    print(f"{table}: {count} rows")
+with engine.connect() as conn:
 
-conn.close()
+    for table in tables:
+
+        count = conn.execute(
+            text(f'SELECT COUNT(*) FROM "{table}"')
+        ).scalar()
+
+        print(f"{table}: {count} rows")
+
+# --------------------------------------------------
+# 13. CLOSE DATABASE CONNECTION
+# --------------------------------------------------
+
+engine.dispose()
 
 print("\nDATABASE CREATED SUCCESSFULLY!")
 print("Database:", DB_PATH)
+print("SQLAlchemy create_engine() used successfully!")
+print("Pandas df.to_sql() used successfully!")
