@@ -1,0 +1,66 @@
+{
+ "name": "Bluestock",
+ "dataColors": [
+  "#35D6A0",
+  "#D6B56D",
+  "#4F7CAC",
+  "#64748B",
+  "#A78BFA",
+  "#E57373"
+ ],
+ "background": "#151D30",
+ "foreground": "#F4F6FA",
+ "tableAccent": "#35D6A0",
+ "visualStyles": {
+  "*": {
+   "*": {
+    "background": [
+     {
+      "show": true,
+      "color": {
+       "solid": {
+        "color": "#151D30"
+       }
+      },
+      "transparency": 0
+     }
+    ],
+    "border": [
+     {
+      "show": true,
+      "color": {
+       "solid": {
+        "color": "#263149"
+       }
+      },
+      "radius": 8
+     }
+    ],
+    "title": [
+     {
+      "fontColor": {
+       "solid": {
+        "color": "#F4F6FA"
+       }
+      },
+      "fontSize": 12
+     }
+    ]
+   }
+  },
+  "page": {
+   "*": {
+    "background": [
+     {
+      "color": {
+       "solid": {
+        "color": "#0B1020"
+       }
+      },
+      "transparency": 0
+     }
+    ]
+   }
+  }
+ }
+}

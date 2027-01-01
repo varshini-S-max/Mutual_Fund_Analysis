@@ -1,0 +1,968 @@
+{
+ "compatibilityLevel": 1567,
+ "model": {
+  "culture": "en-US",
+  "defaultPowerBIDataSourceVersion": "powerBI_V3",
+  "tables": [
+   {
+    "name": "Dim_Date",
+    "columns": [
+     {
+      "name": "Date",
+      "dataType": "dateTime",
+      "sourceColumn": "Date",
+      "summarizeBy": "none",
+      "isKey": true
+     },
+     {
+      "name": "Year",
+      "dataType": "int64",
+      "sourceColumn": "Year",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "Month",
+      "dataType": "string",
+      "sourceColumn": "Month",
+      "summarizeBy": "none",
+      "sortByColumn": "MonthSort"
+     },
+     {
+      "name": "MonthSort",
+      "dataType": "int64",
+      "sourceColumn": "MonthSort",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "FY",
+      "dataType": "string",
+      "sourceColumn": "FY",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "Dim_Date",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        " s = Csv.Document(File.Contents(DataFolder & \"Dim_Date.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+        " h = Table.PromoteHeaders(s),",
+        " r = Table.TransformColumnTypes(h, {{\"Date\", type date}, {\"Year\", Int64.Type}, {\"Month\", type text}, {\"MonthSort\", Int64.Type}, {\"FY\", type text}}, \"en-US\")",
+        "in r"
+       ]
+      }
+     }
+    ],
+    "dataCategory": "Time"
+   },
+   {
+    "name": "Dim_Fund",
+    "columns": [
+     {
+      "name": "amfi_code",
+      "dataType": "int64",
+      "sourceColumn": "amfi_code",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "fund_house",
+      "dataType": "string",
+      "sourceColumn": "fund_house",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "scheme_name",
+      "dataType": "string",
+      "sourceColumn": "scheme_name",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "category",
+      "dataType": "string",
+      "sourceColumn": "category",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "sub_category",
+      "dataType": "string",
+      "sourceColumn": "sub_category",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "plan",
+      "dataType": "string",
+      "sourceColumn": "plan",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "launch_date",
+      "dataType": "string",
+      "sourceColumn": "launch_date",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "benchmark",
+      "dataType": "string",
+      "sourceColumn": "benchmark",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "expense_ratio_pct",
+      "dataType": "double",
+      "sourceColumn": "expense_ratio_pct",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "exit_load_pct",
+      "dataType": "double",
+      "sourceColumn": "exit_load_pct",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "min_sip_amount",
+      "dataType": "int64",
+      "sourceColumn": "min_sip_amount",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "min_lumpsum_amount",
+      "dataType": "int64",
+      "sourceColumn": "min_lumpsum_amount",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "fund_manager",
+      "dataType": "string",
+      "sourceColumn": "fund_manager",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "risk_category",
+      "dataType": "string",
+      "sourceColumn": "risk_category",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "sebi_category_code",
+      "dataType": "string",
+      "sourceColumn": "sebi_category_code",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "benchmark_key",
+      "dataType": "string",
+      "sourceColumn": "benchmark_key",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "Dim_Fund",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        " s = Csv.Document(File.Contents(DataFolder & \"Dim_Fund.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+        " h = Table.PromoteHeaders(s),",
+        " r = Table.TransformColumnTypes(h, {{\"amfi_code\", Int64.Type}, {\"fund_house\", type text}, {\"scheme_name\", type text}, {\"category\", type text}, {\"sub_category\", type text}, {\"plan\", type text}, {\"launch_date\", type text}, {\"benchmark\", type text}, {\"expense_ratio_pct\", type number}, {\"exit_load_pct\", type number}, {\"min_sip_amount\", Int64.Type}, {\"min_lumpsum_amount\", Int64.Type}, {\"fund_manager\", type text}, {\"risk_category\", type text}, {\"sebi_category_code\", type text}, {\"benchmark_key\", type text}}, \"en-US\")",
+        "in r"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "Fact_AUM",
+    "columns": [
+     {
+      "name": "date",
+      "dataType": "dateTime",
+      "sourceColumn": "date",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "fund_house",
+      "dataType": "string",
+      "sourceColumn": "fund_house",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "aum_lakh_crore",
+      "dataType": "double",
+      "sourceColumn": "aum_lakh_crore",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "aum_crore",
+      "dataType": "int64",
+      "sourceColumn": "aum_crore",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "num_schemes",
+      "dataType": "int64",
+      "sourceColumn": "num_schemes",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "Fact_AUM",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        " s = Csv.Document(File.Contents(DataFolder & \"Fact_AUM.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+        " h = Table.PromoteHeaders(s),",
+        " r = Table.TransformColumnTypes(h, {{\"date\", type date}, {\"fund_house\", type text}, {\"aum_lakh_crore\", type number}, {\"aum_crore\", Int64.Type}, {\"num_schemes\", Int64.Type}}, \"en-US\")",
+        "in r"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "Fact_Benchmark",
+    "columns": [
+     {
+      "name": "date",
+      "dataType": "dateTime",
+      "sourceColumn": "date",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "index_name",
+      "dataType": "string",
+      "sourceColumn": "index_name",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "close_value",
+      "dataType": "double",
+      "sourceColumn": "close_value",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "Fact_Benchmark",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        " s = Csv.Document(File.Contents(DataFolder & \"Fact_Benchmark.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+        " h = Table.PromoteHeaders(s),",
+        " r = Table.TransformColumnTypes(h, {{\"date\", type date}, {\"index_name\", type text}, {\"close_value\", type number}}, \"en-US\")",
+        "in r"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "Fact_CategoryInflow",
+    "columns": [
+     {
+      "name": "month",
+      "dataType": "dateTime",
+      "sourceColumn": "month",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "category",
+      "dataType": "string",
+      "sourceColumn": "category",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "net_inflow_crore",
+      "dataType": "double",
+      "sourceColumn": "net_inflow_crore",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "Fact_CategoryInflow",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        " s = Csv.Document(File.Contents(DataFolder & \"Fact_CategoryInflow.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+        " h = Table.PromoteHeaders(s),",
+        " r = Table.TransformColumnTypes(h, {{\"month\", type date}, {\"category\", type text}, {\"net_inflow_crore\", type number}}, \"en-US\")",
+        "in r"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "Fact_Folio",
+    "columns": [
+     {
+      "name": "month",
+      "dataType": "dateTime",
+      "sourceColumn": "month",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "total_folios_crore",
+      "dataType": "double",
+      "sourceColumn": "total_folios_crore",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "equity_folios_crore",
+      "dataType": "double",
+      "sourceColumn": "equity_folios_crore",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "debt_folios_crore",
+      "dataType": "double",
+      "sourceColumn": "debt_folios_crore",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "hybrid_folios_crore",
+      "dataType": "double",
+      "sourceColumn": "hybrid_folios_crore",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "others_folios_crore",
+      "dataType": "double",
+      "sourceColumn": "others_folios_crore",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "Fact_Folio",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        " s = Csv.Document(File.Contents(DataFolder & \"Fact_Folio.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+        " h = Table.PromoteHeaders(s),",
+        " r = Table.TransformColumnTypes(h, {{\"month\", type date}, {\"total_folios_crore\", type number}, {\"equity_folios_crore\", type number}, {\"debt_folios_crore\", type number}, {\"hybrid_folios_crore\", type number}, {\"others_folios_crore\", type number}}, \"en-US\")",
+        "in r"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "Fact_Holdings",
+    "columns": [
+     {
+      "name": "amfi_code",
+      "dataType": "int64",
+      "sourceColumn": "amfi_code",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "stock_symbol",
+      "dataType": "string",
+      "sourceColumn": "stock_symbol",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "stock_name",
+      "dataType": "string",
+      "sourceColumn": "stock_name",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "sector",
+      "dataType": "string",
+      "sourceColumn": "sector",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "weight_pct",
+      "dataType": "double",
+      "sourceColumn": "weight_pct",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "market_value_cr",
+      "dataType": "double",
+      "sourceColumn": "market_value_cr",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "current_price_inr",
+      "dataType": "double",
+      "sourceColumn": "current_price_inr",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "portfolio_date",
+      "dataType": "string",
+      "sourceColumn": "portfolio_date",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "Fact_Holdings",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        " s = Csv.Document(File.Contents(DataFolder & \"Fact_Holdings.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+        " h = Table.PromoteHeaders(s),",
+        " r = Table.TransformColumnTypes(h, {{\"amfi_code\", Int64.Type}, {\"stock_symbol\", type text}, {\"stock_name\", type text}, {\"sector\", type text}, {\"weight_pct\", type number}, {\"market_value_cr\", type number}, {\"current_price_inr\", type number}, {\"portfolio_date\", type text}}, \"en-US\")",
+        "in r"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "Fact_NAV",
+    "columns": [
+     {
+      "name": "amfi_code",
+      "dataType": "int64",
+      "sourceColumn": "amfi_code",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "date",
+      "dataType": "dateTime",
+      "sourceColumn": "date",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "nav",
+      "dataType": "double",
+      "sourceColumn": "nav",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "Fact_NAV",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        " s = Csv.Document(File.Contents(DataFolder & \"Fact_NAV.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+        " h = Table.PromoteHeaders(s),",
+        " r = Table.TransformColumnTypes(h, {{\"amfi_code\", Int64.Type}, {\"date\", type date}, {\"nav\", type number}}, \"en-US\")",
+        "in r"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "Fact_Performance",
+    "columns": [
+     {
+      "name": "amfi_code",
+      "dataType": "int64",
+      "sourceColumn": "amfi_code",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "scheme_name",
+      "dataType": "string",
+      "sourceColumn": "scheme_name",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "fund_house",
+      "dataType": "string",
+      "sourceColumn": "fund_house",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "category",
+      "dataType": "string",
+      "sourceColumn": "category",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "plan",
+      "dataType": "string",
+      "sourceColumn": "plan",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "return_1yr_pct",
+      "dataType": "double",
+      "sourceColumn": "return_1yr_pct",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "return_3yr_pct",
+      "dataType": "double",
+      "sourceColumn": "return_3yr_pct",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "return_5yr_pct",
+      "dataType": "double",
+      "sourceColumn": "return_5yr_pct",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "benchmark_3yr_pct",
+      "dataType": "double",
+      "sourceColumn": "benchmark_3yr_pct",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "alpha",
+      "dataType": "double",
+      "sourceColumn": "alpha",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "beta",
+      "dataType": "double",
+      "sourceColumn": "beta",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "sharpe_ratio",
+      "dataType": "double",
+      "sourceColumn": "sharpe_ratio",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "sortino_ratio",
+      "dataType": "double",
+      "sourceColumn": "sortino_ratio",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "std_dev_ann_pct",
+      "dataType": "double",
+      "sourceColumn": "std_dev_ann_pct",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "max_drawdown_pct",
+      "dataType": "double",
+      "sourceColumn": "max_drawdown_pct",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "aum_crore",
+      "dataType": "int64",
+      "sourceColumn": "aum_crore",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "expense_ratio_pct",
+      "dataType": "double",
+      "sourceColumn": "expense_ratio_pct",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "morningstar_rating",
+      "dataType": "int64",
+      "sourceColumn": "morningstar_rating",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "risk_grade",
+      "dataType": "string",
+      "sourceColumn": "risk_grade",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "expense_ratio_flag",
+      "dataType": "boolean",
+      "sourceColumn": "expense_ratio_flag",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "Fact_Performance",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        " s = Csv.Document(File.Contents(DataFolder & \"Fact_Performance.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+        " h = Table.PromoteHeaders(s),",
+        " r = Table.TransformColumnTypes(h, {{\"amfi_code\", Int64.Type}, {\"scheme_name\", type text}, {\"fund_house\", type text}, {\"category\", type text}, {\"plan\", type text}, {\"return_1yr_pct\", type number}, {\"return_3yr_pct\", type number}, {\"return_5yr_pct\", type number}, {\"benchmark_3yr_pct\", type number}, {\"alpha\", type number}, {\"beta\", type number}, {\"sharpe_ratio\", type number}, {\"sortino_ratio\", type number}, {\"std_dev_ann_pct\", type number}, {\"max_drawdown_pct\", type number}, {\"aum_crore\", Int64.Type}, {\"expense_ratio_pct\", type number}, {\"morningstar_rating\", Int64.Type}, {\"risk_grade\", type text}, {\"expense_ratio_flag\", type logical}}, \"en-US\")",
+        "in r"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "Fact_SIP",
+    "columns": [
+     {
+      "name": "month",
+      "dataType": "dateTime",
+      "sourceColumn": "month",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "sip_inflow_crore",
+      "dataType": "int64",
+      "sourceColumn": "sip_inflow_crore",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "active_sip_accounts_crore",
+      "dataType": "double",
+      "sourceColumn": "active_sip_accounts_crore",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "new_sip_accounts_lakh",
+      "dataType": "double",
+      "sourceColumn": "new_sip_accounts_lakh",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "sip_aum_lakh_crore",
+      "dataType": "double",
+      "sourceColumn": "sip_aum_lakh_crore",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "yoy_growth_pct",
+      "dataType": "double",
+      "sourceColumn": "yoy_growth_pct",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "Fact_SIP",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        " s = Csv.Document(File.Contents(DataFolder & \"Fact_SIP.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+        " h = Table.PromoteHeaders(s),",
+        " r = Table.TransformColumnTypes(h, {{\"month\", type date}, {\"sip_inflow_crore\", Int64.Type}, {\"active_sip_accounts_crore\", type number}, {\"new_sip_accounts_lakh\", type number}, {\"sip_aum_lakh_crore\", type number}, {\"yoy_growth_pct\", type number}}, \"en-US\")",
+        "in r"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "Fact_Transactions",
+    "columns": [
+     {
+      "name": "investor_id",
+      "dataType": "string",
+      "sourceColumn": "investor_id",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "transaction_date",
+      "dataType": "dateTime",
+      "sourceColumn": "transaction_date",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "amfi_code",
+      "dataType": "int64",
+      "sourceColumn": "amfi_code",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "transaction_type",
+      "dataType": "string",
+      "sourceColumn": "transaction_type",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "amount_inr",
+      "dataType": "int64",
+      "sourceColumn": "amount_inr",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "state",
+      "dataType": "string",
+      "sourceColumn": "state",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "city",
+      "dataType": "string",
+      "sourceColumn": "city",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "city_tier",
+      "dataType": "string",
+      "sourceColumn": "city_tier",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "age_group",
+      "dataType": "string",
+      "sourceColumn": "age_group",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "gender",
+      "dataType": "string",
+      "sourceColumn": "gender",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "annual_income_lakh",
+      "dataType": "double",
+      "sourceColumn": "annual_income_lakh",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "payment_mode",
+      "dataType": "string",
+      "sourceColumn": "payment_mode",
+      "summarizeBy": "none"
+     },
+     {
+      "name": "kyc_status",
+      "dataType": "string",
+      "sourceColumn": "kyc_status",
+      "summarizeBy": "none"
+     }
+    ],
+    "partitions": [
+     {
+      "name": "Fact_Transactions",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": [
+        "let",
+        " s = Csv.Document(File.Contents(DataFolder & \"Fact_Transactions.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+        " h = Table.PromoteHeaders(s),",
+        " r = Table.TransformColumnTypes(h, {{\"investor_id\", type text}, {\"transaction_date\", type date}, {\"amfi_code\", Int64.Type}, {\"transaction_type\", type text}, {\"amount_inr\", Int64.Type}, {\"state\", type text}, {\"city\", type text}, {\"city_tier\", type text}, {\"age_group\", type text}, {\"gender\", type text}, {\"annual_income_lakh\", type number}, {\"payment_mode\", type text}, {\"kyc_status\", type text}}, \"en-US\")",
+        "in r"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "name": "_Measures",
+    "columns": [
+     {
+      "name": "x",
+      "dataType": "string",
+      "sourceColumn": "x",
+      "isHidden": true
+     }
+    ],
+    "partitions": [
+     {
+      "name": "_Measures",
+      "mode": "import",
+      "source": {
+       "type": "m",
+       "expression": "#table(type table [x = text], {})"
+      }
+     }
+    ],
+    "measures": [
+     {
+      "name": "Latest AUM Date",
+      "expression": "CALCULATE(MAX(Fact_AUM[date]))"
+     },
+     {
+      "name": "Total AUM Lakh Cr",
+      "expression": "VAR d=[Latest AUM Date] RETURN CALCULATE(SUM(Fact_AUM[aum_lakh_crore]), Fact_AUM[date]=d)"
+     },
+     {
+      "name": "AUM Trend Lakh Cr",
+      "expression": "SUM(Fact_AUM[aum_lakh_crore])"
+     },
+     {
+      "name": "Latest SIP Cr",
+      "expression": "VAR d=MAX(Fact_SIP[month]) RETURN CALCULATE(SUM(Fact_SIP[sip_inflow_crore]), Fact_SIP[month]=d)"
+     },
+     {
+      "name": "SIP Cr",
+      "expression": "SUM(Fact_SIP[sip_inflow_crore])"
+     },
+     {
+      "name": "Active SIP Accounts Cr",
+      "expression": "VAR d=MAX(Fact_SIP[month]) RETURN CALCULATE(SUM(Fact_SIP[active_sip_accounts_crore]), Fact_SIP[month]=d)"
+     },
+     {
+      "name": "Latest Folios Cr",
+      "expression": "VAR d=MAX(Fact_Folio[month]) RETURN CALCULATE(SUM(Fact_Folio[total_folios_crore]), Fact_Folio[month]=d)"
+     },
+     {
+      "name": "Scheme Count",
+      "expression": "DISTINCTCOUNT(Dim_Fund[amfi_code])"
+     },
+     {
+      "name": "Median 3Y Return",
+      "expression": "DIVIDE(MEDIAN(Fact_Performance[return_3yr_pct]),100)"
+     },
+     {
+      "name": "Best 3Y Return",
+      "expression": "DIVIDE(MAX(Fact_Performance[return_3yr_pct]),100)"
+     },
+     {
+      "name": "Best Sharpe",
+      "expression": "MAX(Fact_Performance[sharpe_ratio])"
+     },
+     {
+      "name": "Gross Txn Cr",
+      "expression": "DIVIDE(SUM(Fact_Transactions[amount_inr]),1e7)"
+     },
+     {
+      "name": "Investors",
+      "expression": "DISTINCTCOUNT(Fact_Transactions[investor_id])"
+     },
+     {
+      "name": "Avg SIP Ticket",
+      "expression": "CALCULATE(AVERAGE(Fact_Transactions[amount_inr]), Fact_Transactions[transaction_type]=\"Sip\")"
+     },
+     {
+      "name": "Avg Purchase",
+      "expression": "CALCULATE(AVERAGE(Fact_Transactions[amount_inr]), KEEPFILTERS(Fact_Transactions[transaction_type] IN {\"Sip\",\"Lumpsum\"}))"
+     },
+     {
+      "name": "Net Inflow Cr",
+      "expression": "CALCULATE([Gross Txn Cr], KEEPFILTERS(Fact_Transactions[transaction_type] IN {\"Sip\",\"Lumpsum\"})) - CALCULATE([Gross Txn Cr], KEEPFILTERS(Fact_Transactions[transaction_type]=\"Redemption\"))"
+     },
+     {
+      "name": "Category Net Inflow Cr",
+      "expression": "SUM(Fact_CategoryInflow[net_inflow_crore])"
+     },
+     {
+      "name": "NIFTY50 Month End",
+      "expression": "CALCULATE(LASTNONBLANKVALUE(Dim_Date[Date], SUM(Fact_Benchmark[close_value])), Fact_Benchmark[index_name]=\"NIFTY50\")"
+     },
+     {
+      "name": "NAV Rebased",
+      "expression": "VAR s=CALCULATE(MIN(Dim_Date[Date]), ALLSELECTED(Dim_Date))\n VAR b=CALCULATE(FIRSTNONBLANKVALUE(Dim_Date[Date], AVERAGE(Fact_NAV[nav])), Dim_Date[Date]>=s)\n RETURN IF(HASONEVALUE(Dim_Fund[amfi_code]), DIVIDE(AVERAGE(Fact_NAV[nav]),b)*100)"
+     },
+     {
+      "name": "Benchmark Rebased",
+      "expression": "VAR ix=SELECTEDVALUE(Fact_Benchmark[index_name],\"NIFTY100\") VAR s=CALCULATE(MIN(Dim_Date[Date]), ALLSELECTED(Dim_Date)) VAR b=CALCULATE(FIRSTNONBLANKVALUE(Dim_Date[Date], AVERAGE(Fact_Benchmark[close_value])), Dim_Date[Date]>=s, Fact_Benchmark[index_name]=ix) RETURN DIVIDE(CALCULATE(AVERAGE(Fact_Benchmark[close_value]), Fact_Benchmark[index_name]=ix),b)*100"
+     },
+     {
+      "name": "NAV Title",
+      "expression": "SELECTEDVALUE(Dim_Fund[scheme_name],\"Select one scheme\") & \" vs benchmark\""
+     },
+     {
+      "name": "Txn Count",
+      "expression": "COUNTROWS(Fact_Transactions)"
+     }
+    ]
+   }
+  ],
+  "relationships": [
+   {
+    "name": "f6e51502-b484-4f9c-94b5-b0cb74264068",
+    "fromTable": "Fact_NAV",
+    "fromColumn": "amfi_code",
+    "toTable": "Dim_Fund",
+    "toColumn": "amfi_code"
+   },
+   {
+    "name": "817fdd92-3f57-4c24-93c2-443f24f904b4",
+    "fromTable": "Fact_Transactions",
+    "fromColumn": "amfi_code",
+    "toTable": "Dim_Fund",
+    "toColumn": "amfi_code"
+   },
+   {
+    "name": "14de807b-f2ed-44f2-bd50-cdde620f811f",
+    "fromTable": "Fact_Holdings",
+    "fromColumn": "amfi_code",
+    "toTable": "Dim_Fund",
+    "toColumn": "amfi_code"
+   },
+   {
+    "name": "d93bf561-26af-44b4-84dc-4d7a64169c99",
+    "fromTable": "Fact_Performance",
+    "fromColumn": "amfi_code",
+    "toTable": "Dim_Fund",
+    "toColumn": "amfi_code"
+   },
+   {
+    "name": "287f9563-f2b5-4228-bb7e-a774bfad0ecb",
+    "fromTable": "Fact_NAV",
+    "fromColumn": "date",
+    "toTable": "Dim_Date",
+    "toColumn": "Date"
+   },
+   {
+    "name": "fdc9e939-1c5a-4e38-8cee-1d5cccf9dff4",
+    "fromTable": "Fact_Benchmark",
+    "fromColumn": "date",
+    "toTable": "Dim_Date",
+    "toColumn": "Date"
+   },
+   {
+    "name": "13f1d6c9-79b4-467c-8508-29ec4f8a475e",
+    "fromTable": "Fact_AUM",
+    "fromColumn": "date",
+    "toTable": "Dim_Date",
+    "toColumn": "Date"
+   },
+   {
+    "name": "8347ffb4-913b-4cba-8659-fd5f22fef7a0",
+    "fromTable": "Fact_Transactions",
+    "fromColumn": "transaction_date",
+    "toTable": "Dim_Date",
+    "toColumn": "Date"
+   },
+   {
+    "name": "0f8b6396-718e-481a-b41e-164560505079",
+    "fromTable": "Fact_SIP",
+    "fromColumn": "month",
+    "toTable": "Dim_Date",
+    "toColumn": "Date"
+   },
+   {
+    "name": "a505dddd-5496-4b74-ba1d-dc27a27e37b9",
+    "fromTable": "Fact_CategoryInflow",
+    "fromColumn": "month",
+    "toTable": "Dim_Date",
+    "toColumn": "Date"
+   },
+   {
+    "name": "6a42615c-7a1d-444e-8f0a-bf2945538641",
+    "fromTable": "Fact_Folio",
+    "fromColumn": "month",
+    "toTable": "Dim_Date",
+    "toColumn": "Date"
+   }
+  ],
+  "expressions": [
+   {
+    "name": "DataFolder",
+    "kind": "m",
+    "expression": "\"C:\\Bluestock\\data\\\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+   }
+  ]
+ }
+}
